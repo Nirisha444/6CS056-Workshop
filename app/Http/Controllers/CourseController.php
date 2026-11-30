@@ -4,13 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class CourseController extends Controller
 {
     public function index()
     {
-        return view('course.list', ['courses' => Course::all()]);
+        if (auth()->user()->role === 'admin') {
+            $courses = Course::all();
+        } else {
+            $courses = auth()->user()->courses;
+        }
+
+        return view('course.list', ['courses' => $courses]);
     }
 
     public function create()
@@ -20,7 +27,9 @@ class CourseController extends Controller
 
     public function store(Request $request)
     {
-        $course = Course::create($request->validate($this->rules()));
+        $course = auth()->user()->courses()->create(
+            $request->validate($this->rules())
+        );
 
         return redirect()
             ->route('courses.index')
@@ -29,16 +38,22 @@ class CourseController extends Controller
 
     public function show(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('course.detail', ['course' => $course]);
     }
 
     public function edit(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         return view('course.edit', ['course' => $course]);
     }
 
     public function update(Request $request, Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         $course->update($request->validate($this->rules()));
 
         return redirect()
@@ -48,6 +63,8 @@ class CourseController extends Controller
 
     public function destroy(Course $course)
     {
+        Gate::authorize('manage-course', $course);
+
         $course->delete();
 
         return redirect()
@@ -62,7 +79,10 @@ class CourseController extends Controller
             'description' => 'nullable|string',
             'duration' => 'required|integer|min:1',
             'fee' => 'required|numeric|min:0',
-            'difficulty' => ['required', Rule::in(['Easy', 'Medium', 'Hard'])],
+            'difficulty' => [
+                'required',
+                Rule::in(['Easy', 'Medium', 'Hard']),
+            ],
             'is_active' => 'boolean',
         ];
     }
