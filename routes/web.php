@@ -6,7 +6,7 @@ use App\Http\Controllers\StudentController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->route('login');
 });
 
 // Guest routes
@@ -20,6 +20,19 @@ Route::middleware('guest')->group(function () {
 
 // Protected routes
 Route::middleware('auth')->group(function () {
+
+    // Course search route
+    Route::get(
+        'courses/search',
+        [CourseController::class, 'search']
+    )->name('courses.search');
+
+    // Student data route
+    Route::get(
+        'students/data',
+        [StudentController::class, 'data']
+    )->name('students.data');
+
     Route::resource('students', StudentController::class);
     Route::resource('courses', CourseController::class);
 
